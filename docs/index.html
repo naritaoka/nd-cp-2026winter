@@ -133,7 +133,7 @@ footer{text-align:center;color:var(--ink3);font-size:11.5px;margin-top:18px}
     <table>
       <tr><td><b>営業所賞</b></td><td>① 新規登録目標達成率 35点：新規登録者数 ÷（ルート数×8）×35<br>② 歯科医師登録目標達成率 30点：歯科医師の新規登録数 ÷（ルート数×3）×30<br>③ 既存登録浸透度 20点：開始時点の登録済み医院数 ÷ 売上計上軒数（2026年10月）×20（上限20点）<br>④ 新規開拓率 15点：新規開拓医院数 ÷ 開始時点の未登録医院数 ÷0.7 ×15（70%で満点）</td></tr>
       <tr><td><b>個人賞</b></td><td>新規登録1名につき 歯科衛生士・歯科助手・その他 1pt／歯科医師 2pt（職種が未入力の方は0pt）</td></tr>
-      <tr><td><b>新人賞</b></td><td>ポイントは個人賞と同じ。目標：新規登録8名・うち歯科医師3名</td></tr>
+      <tr><td><b>新人賞</b></td><td>新規登録1名につき 歯科医師 2pt／歯科衛生士・歯科助手・その他 1pt（個人賞と同じ。職種が未入力の方は0pt）。目標：新規登録8名・うち歯科医師3名</td></tr>
       <tr><td><b>注意</b></td><td>期間中に初めて友だち追加した方が対象（再登録は対象外）。①②は人単位、③④は医院単位で集計します。</td></tr>
     </table>
   </details>
@@ -212,7 +212,8 @@ function rookie(){
   const rows=withZeroHead(p.slice(0,SHOW.rookie),"rookie",zero,x=>`<div class="row${isZero(x)?" zero":""}"><div class="rk">${x.rank}${change(x)}</div>
       <div><div class="nm2">${esc(x.name)}<small>${esc(x.office)}</small>${x.achieved?`<span class="badge">目標達成！</span>`:""}${isZero(x)?`<span class="zbadge">まだ 0pt</span>`:""}</div>
         <div class="ach"><span>新規登録</span><div class="bar"><i style="width:${Math.min(100,x.newReg/t.newReg*100)}%"></i></div><span><b>${x.newReg}</b>/${t.newReg}名</span>
-          <span>歯科医師</span><div class="bar d"><i style="width:${Math.min(100,x.newDentist/t.dentistReg*100)}%"></i></div><span><b>${x.newDentist}</b>/${t.dentistReg}名</span></div></div>
+          <span>歯科医師</span><div class="bar d"><i style="width:${Math.min(100,x.newDentist/t.dentistReg*100)}%"></i></div><span><b>${x.newDentist}</b>/${t.dentistReg}名</span></div>
+        <div class="mini"><span>歯科医師 <b>${x.newDentist}</b>名×2pt</span><span>それ以外 <b>${Math.max(0,x.points-x.newDentist*2)}</b>名×1pt</span><span>＝ <b>${fmt(x.points)}</b>pt</span></div></div>
       <div class="score">${fmt(x.points)}<small>pt</small></div></div>`);
   const more=p.length>SHOW.rookie?`<button class="more" data-more="rookie">もっと見る（全${p.length}名）</button>`:"";
   return pod+zeroBanner("rookie",zero,"新人")+`<div class="list">${rows}</div>`+more;
