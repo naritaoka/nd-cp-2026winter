@@ -15,6 +15,7 @@
   --c1:#f26b1d; --c2:#2a78d6; --c3:#2e9e6a; --c4:#8e5bc9;
   --gold:#e7b416; --silver:#9aa4ad; --bronze:#c27a45;
   --up:#1e8a4c; --dn:#c0392b;
+  --alert:#d6332a; --alertbg:#fff1ef; --alertln:#f0b4ad;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -84,6 +85,23 @@ footer{text-align:center;color:var(--ink3);font-size:11.5px;margin-top:18px}
 .cta a{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#ff8a2b,#f26b1d);color:#fff;border-radius:999px;padding:14px 32px;font:800 16px "M PLUS Rounded 1c",sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(242,107,29,.3)}
 .cta a:hover{filter:brightness(1.05)}
 .cta p{margin:8px 0 0;font-size:12px;color:var(--ink2)}
+/* 0pt の人：赤い枠・薄い赤の背景・赤い点数 */
+.row.zero{border:2px solid var(--alert);background:var(--alertbg)}
+.row.zero .rk,.row.zero .score{color:var(--alert)}
+.zbadge{display:inline-block;background:var(--alert);color:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:2px}
+.zhead{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font:800 14px "M PLUS Rounded 1c",sans-serif;color:var(--alert)}
+.zhead:after{content:"";flex:1;height:2px;background:var(--alertln)}
+.zbanner{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:center;background:#fff;border:2px solid var(--alert);border-left-width:8px;border-radius:16px;padding:12px 16px;margin:0 0 14px}
+.zbanner .n{font:800 36px "M PLUS Rounded 1c",sans-serif;color:var(--alert);line-height:1;font-variant-numeric:tabular-nums}
+.zbanner .n small{font-size:14px;margin-left:2px}
+.zbanner b{display:block;font:800 16px "M PLUS Rounded 1c",sans-serif;color:var(--alert)}
+.zbanner span{font-size:12.5px;color:var(--ink2)}
+.zbanner button{border:0;background:var(--alert);color:#fff;border-radius:999px;padding:9px 16px;font:700 13.5px "M PLUS Rounded 1c",sans-serif;cursor:pointer;white-space:nowrap}
+.zbanner button:hover{filter:brightness(1.08)}
+.tab:focus-visible,.more:focus-visible,.zbanner button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+@media (max-width:640px){
+  .zbanner{grid-template-columns:auto 1fr} .zbanner button{grid-column:1/-1} .zbanner .n{font-size:30px}
+}
 @media (max-width:640px){
   .hero h1{font-size:24px}
   .podium{gap:8px;margin-top:40px} .pod{padding:14px 6px 10px} .pod .nm{font-size:14px} .pod .sc{font-size:22px}
@@ -114,7 +132,7 @@ footer{text-align:center;color:var(--ink3);font-size:11.5px;margin-top:18px}
     <summary>採点ルール（かんたん版）</summary>
     <table>
       <tr><td><b>営業所賞</b></td><td>① 新規登録目標達成率 35点：新規登録者数 ÷（ルート数×8）×35<br>② 歯科医師登録目標達成率 30点：歯科医師の新規登録数 ÷（ルート数×3）×30<br>③ 既存登録浸透度 20点：開始時点の登録済み医院数 ÷ 売上計上軒数（2026年10月）×20（上限20点）<br>④ 新規開拓率 15点：新規開拓医院数 ÷ 開始時点の未登録医院数 ÷0.7 ×15（70%で満点）</td></tr>
-      <tr><td><b>個人賞</b></td><td>新規登録1名につき 歯科衛生士・歯科助手 1pt／歯科医師 2pt</td></tr>
+      <tr><td><b>個人賞</b></td><td>新規登録1名につき 歯科衛生士・歯科助手・その他 1pt／歯科医師 2pt（職種が未入力の方は0pt）</td></tr>
       <tr><td><b>新人賞</b></td><td>ポイントは個人賞と同じ。目標：新規登録8名・うち歯科医師3名</td></tr>
       <tr><td><b>注意</b></td><td>期間中に初めて友だち追加した方が対象（再登録は対象外）。①②は人単位、③④は医院単位で集計します。</td></tr>
     </table>
@@ -162,31 +180,52 @@ function office(){
       <div class="score">${fmt(x.total)}<small>点</small></div></div>`).join("");
   return pod+legend+`<div class="list">${rows}</div>`;
 }
+// 0pt の人：一覧の手前に赤い帯、一覧では「ここから 0pt」の区切りのあとに赤い枠で表示
+const isZero=x=>Number(x.points)===0;
+function zeroBanner(kind,n,who){
+  if(!n) return "";
+  return `<div class="zbanner" role="status"><div class="n">${n}<small>名</small></div>
+    <div><b>まだ 0pt の${who}がいます</b><span>歯科医師なら1名で2pt、衛生士・助手・その他なら1名で1pt。まずは1名の登録から。</span></div>
+    <button type="button" data-zero="${kind}">0pt の${who}を見る</button></div>`;
+}
+function zeroHead(kind,n){ return `<div class="zhead" id="zero-${kind}">ここから 0pt（${n}名）</div>`; }
+function withZeroHead(list,kind,n,rowFn){
+  let done=false;
+  return list.map(x=>{ const h=(!done&&isZero(x))?(done=true,zeroHead(kind,n)):""; return h+rowFn(x); }).join("");
+}
 function person(){
   const p=D.people; if(!p.length) return `<div class="empty">まだ新規登録がありません</div>`;
-  const top=p.slice(0,3), order=[1,0,2].filter(i=>top[i]);
-  const pod=`<div class="podium">${order.map(i=>{const x=top[i];return `<div class="pod r${Math.min(x.rank,3)}"><div class="medal">${x.rank}</div><div class="nm">${esc(x.name)}</div><div class="sub">${esc(x.office)}</div><div class="sc">${fmt(x.points)}<small>pt</small></div></div>`;}).join("")}</div>`;
-  const rows=p.slice(0,SHOW.person).map(x=>`<div class="row"><div class="rk">${x.rank}${change(x)}</div>
-      <div><div class="nm2">${esc(x.name)}<small>${esc(x.office)}</small></div><div class="mini"><span>歯科医師 <b>${x.dentist}</b>名</span><span>衛生士・助手 <b>${x.dh}</b>名</span>${x.other?`<span>その他 ${x.other}名</span>`:""}</div></div>
-      <div class="score">${fmt(x.points)}<small>pt</small></div></div>`).join("");
+  const zero=p.filter(isZero).length;
+  const top=p.filter(x=>!isZero(x)).slice(0,3), order=[1,0,2].filter(i=>top[i]);
+  const pod=top.length?`<div class="podium">${order.map(i=>{const x=top[i];return `<div class="pod r${Math.min(x.rank,3)}"><div class="medal">${x.rank}</div><div class="nm">${esc(x.name)}</div><div class="sub">${esc(x.office)}</div><div class="sc">${fmt(x.points)}<small>pt</small></div></div>`;}).join("")}</div>`:"";
+  const rows=withZeroHead(p.slice(0,SHOW.person),"person",zero,x=>`<div class="row${isZero(x)?" zero":""}"><div class="rk">${x.rank}${change(x)}</div>
+      <div><div class="nm2">${esc(x.name)}<small>${esc(x.office)}</small>${isZero(x)?`<span class="zbadge">まだ 0pt</span>`:""}</div><div class="mini"><span>歯科医師 <b>${x.dentist}</b>名</span><span>衛生士・助手 <b>${x.dh}</b>名</span>${x.other?`<span>その他 ${x.other}名</span>`:""}</div></div>
+      <div class="score">${fmt(x.points)}<small>pt</small></div></div>`);
   const more=p.length>SHOW.person?`<button class="more" data-more="person">もっと見る（全${p.length}名）</button>`:"";
-  return pod+`<div class="list">${rows}</div>`+more;
+  return pod+zeroBanner("person",zero,"人")+`<div class="list">${rows}</div>`+more;
 }
 function rookie(){
   const p=D.rookies, t=D.rookieTarget; if(!p.length) return `<div class="empty">まだデータがありません</div>`;
   const top=p.slice(0,3), order=[1,0,2].filter(i=>top[i]);
   const pod=`<div class="podium">${order.map(i=>{const x=top[i];return `<div class="pod r${Math.min(x.rank,3)}"><div class="medal">${x.rank}</div><div class="nm">${esc(x.name)}</div><div class="sub">${esc(x.office)}</div><div class="sc">${fmt(x.points)}<small>pt</small></div><div class="sub">新規 ${x.newReg}/${t.newReg}名<br>医師 ${x.newDentist}/${t.dentistReg}名</div>${x.achieved?`<span class="badge" style="margin:6px 0 0">目標達成！</span>`:""}</div>`;}).join("")}</div>`;
-  const rows=p.slice(0,SHOW.rookie).map(x=>`<div class="row"><div class="rk">${x.rank}${change(x)}</div>
-      <div><div class="nm2">${esc(x.name)}<small>${esc(x.office)}</small>${x.achieved?`<span class="badge">目標達成！</span>`:""}</div>
+  const zero=p.filter(isZero).length;
+  const rows=withZeroHead(p.slice(0,SHOW.rookie),"rookie",zero,x=>`<div class="row${isZero(x)?" zero":""}"><div class="rk">${x.rank}${change(x)}</div>
+      <div><div class="nm2">${esc(x.name)}<small>${esc(x.office)}</small>${x.achieved?`<span class="badge">目標達成！</span>`:""}${isZero(x)?`<span class="zbadge">まだ 0pt</span>`:""}</div>
         <div class="ach"><span>新規登録</span><div class="bar"><i style="width:${Math.min(100,x.newReg/t.newReg*100)}%"></i></div><span><b>${x.newReg}</b>/${t.newReg}名</span>
           <span>歯科医師</span><div class="bar d"><i style="width:${Math.min(100,x.newDentist/t.dentistReg*100)}%"></i></div><span><b>${x.newDentist}</b>/${t.dentistReg}名</span></div></div>
-      <div class="score">${fmt(x.points)}<small>pt</small></div></div>`).join("");
+      <div class="score">${fmt(x.points)}<small>pt</small></div></div>`);
   const more=p.length>SHOW.rookie?`<button class="more" data-more="rookie">もっと見る（全${p.length}名）</button>`:"";
-  return pod+`<div class="list">${rows}</div>`+more;
+  return pod+zeroBanner("rookie",zero,"新人")+`<div class="list">${rows}</div>`+more;
 }
 function render(){
   $("#view").innerHTML = TAB==="office"?office():TAB==="person"?person():rookie();
   document.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{ SHOW[b.dataset.more]=1e9; render(); });
+  // 「0pt の人を見る」：一覧を全員表示にして、0pt の区切りまで移動
+  document.querySelectorAll("[data-zero]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.zero; SHOW[k]=1e9; render();
+    const h=document.getElementById("zero-"+k);
+    if(h) h.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  });
 }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b)); render(); });
 fetch("ranking.json?v="+Date.now()).then(r=>r.json()).then(d=>{ D=d; header(); render(); })
